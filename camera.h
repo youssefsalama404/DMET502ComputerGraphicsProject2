@@ -1,8 +1,3 @@
-// =====================================================================
-//  DMET502 - Lab 5: Lighting       By: Nermin Ezzy
-//  camera.h : the fly camera from the Camera lab, as a small class
-//  (same functions as LearnOpenGL's camera.h)
-// =====================================================================
 #ifndef CAMERA_H
 #define CAMERA_H
 

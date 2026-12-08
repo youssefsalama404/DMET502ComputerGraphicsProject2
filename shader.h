@@ -1,9 +1,3 @@
-// =====================================================================
-//  DMET502 - Lab 5: Lighting       By: Nermin Ezzy
-//  shader.h : a small Shader class (same idea as LearnOpenGL's shader_m.h)
-//  The only difference: it takes the GLSL source as strings, so the
-//  shaders can stay inside main.cpp (no .vs / .fs files to lose).
-// =====================================================================
 #ifndef SHADER_H
 #define SHADER_H
 
@@ -19,7 +13,6 @@ class Shader
 public:
     unsigned int ID;
 
-    // compile the vertex + fragment shader and link them into a program
     Shader(const char* vertexCode, const char* fragmentCode)
     {
         unsigned int vertex = glCreateShader(GL_VERTEX_SHADER);

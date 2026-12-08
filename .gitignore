@@ -68,3 +68,11 @@ Testing/
 .cache/
 
 .vs/
+
+# --- Project 2 assets must be committed (the *.obj rule above would hide the models) ---
+!models/
+!models/**
+!textures/
+!textures/**
+!sounds/
+!sounds/**
