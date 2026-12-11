@@ -6,6 +6,7 @@
 //  model.h mesh.h stb_image.h  (Lab 4 loader)  Nada
 //   scene_common.h   Nada but used by all scene_manager.h scene1_forest.h sun_light.h audio.h world_shader.h   Nada
 //   scene2_cabin.h  Youssef      camera.h / shader.h (from the labs)
+#include "Lab 4 code/shader.h"
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -14,11 +15,13 @@
 
 #include <iostream>
 
-#include "shader.h"          
-#include "camera.h"          
-#include "scene_common.h"     
-#include "world_shader.h"     
-#include "scene_manager.h"    
+#include "Lab 4 code/shader.h"
+#include "Lab 4 code/camera.h"
+#include "nada/scene_common.h"     
+#include "nada/world_shader.h"     
+#include "nada/scene_manager.h"    
+
+#include "Lab 4 code/model.h"
 
 const unsigned int SCR_WIDTH = 1280;
 const unsigned int SCR_HEIGHT = 720;

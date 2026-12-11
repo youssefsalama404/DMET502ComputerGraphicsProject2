@@ -5,7 +5,7 @@
 #include <cmath>
 #include <iostream>
 
-#include "shader.h"
+#include "Lab 4 code/shader.h"
 #include "scene_common.h"
 
 inline const char* SUN_GLSL = R"(
