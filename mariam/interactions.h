@@ -1,8 +1,7 @@
 //mariam: interaction system+ point lights+ 8 interactive objects
-//interaction logic: E key+ distance+ viewing angle check, camera moves to object, animation plays, camera returns, object resets
-//point lights: many lamps lighting the area around them each dimming the farther you get(handled by one array in the shader)
+//interaction logic: press E near an object and the camera flies to it the object animates then everything goes back to normal
+//point lights: many lamps lighting the area around them each dimming the farther you get(handled by one array in the shader) horror flicker(lamps dim, black out, jitter, turn red and float) and L key to turn all lamps on/off
 // 8 interactive objects (4 per scene) with diff animations (rotate/ move/ scale/ color)
-// horror light flicker (lamps dim, black out, jitter, turn red and float)
 //interaction + horror sounds
 #ifndef INTERACTIONS_H
 #define INTERACTIONS_H
@@ -57,17 +56,18 @@ namespace Sfx{
 
 
 
-//here is the extra animation settings 
-//rotate: axis= spin axis,  amount = degrees per second
-// translate: axis= slide direction, amount = distance in world units
-//scale: amount= extra size as a fraction (0.5 so grows 50%)
-//ColorChange: color= the colour the object fades to
+//here is the extra animation settings, how should the object animate?
+//rotate-> axis (what it spins around), amount (degrees per second)
+//translate-> axis (direction it slides),  amount (how far in metres)
+//scale-> amount (how much bigger, 0.5= 50% bigger)
+//ColorChange-> color (the colour it fades to
 
 struct AnimParams{
-    glm::vec3 axis{ 0.0f, 1.0f, 0.0f };// rotate: spin axis, translate: slide direction
+    glm::vec3 axis{ 0.0f, 1.0f, 0.0f };// (0,1,0) is up (1,0,0) is sideways along x
     float amount = 1.0f;// rotate: degrees/second, translate: metres,scale: +fraction (0.5 = +50 %)
     glm::vec3 color{ 1.0f, 0.2f, 0.2f };// ColorChange: colour the object fades to
 };
+//list that remembers each objects settings by its name
 inline std::map<std::string, AnimParams>& animParamsOf() { static std::map<std::string, AnimParams> m; return m; }
 
 
@@ -81,10 +81,10 @@ inline std::map<std::string, AnimParams>& animParamsOf() { static std::map<std::
 
 
 
-//used to set up each object's camera pose
+//used to set up each objects camera pose
 namespace InteractionUtil{
-    // center of the object in world space this is the point the player has to look at and 
-    // the point the camera focuses on during the interaction
+    // finds the center of an object in the world it takes the middle of the models bounding box and runs it through the objects model matrix
+    // this is the point the player must look at and the point the camera frames
     inline glm::vec3 focusPoint(const SceneObject& o){
         glm::vec3 c(0.0f);// the placeholder cube is centred on the origin
         if (o.model && o.model->loaded && !o.usePlaceholder)
@@ -92,19 +92,20 @@ namespace InteractionUtil{
         return glm::vec3(o.modelMatrix() * glm::vec4(c, 1.0f));
     }
 
-    // biggest side of the object in world units (used to pick a camera distance that fills the view)
+    // biggest side of the object in world units (used to pick a camera distance that fills the view) 
     inline float extentOf(const SceneObject& o){
-        float mesh = 1.0f;
+        float mesh= 1.0f;
         if (o.model && o.model->loaded && !o.usePlaceholder){
-            glm::vec3 s = o.model->boundsMax - o.model->boundsMin;
+            glm::vec3 s= o.model->boundsMax - o.model->boundsMin;
             mesh = glm::max(s.x, glm::max(s.y, s.z));
         }
-        float k  = glm::length(glm::vec3(o.fitMatrix[0]));          // scale applied by addObject's fitSize
+        float k  = glm::length(glm::vec3(o.fitMatrix[0]));// scale applied by addObject fitSize
         float sc = glm::max(o.base.scale.x, glm::max(o.base.scale.y, o.base.scale.z));
         return mesh * k * sc;
     }
 
-    // yaw/pitch (degrees) that make a camera at "from" look at "to"  (same convention as camera.h)
+    // given a camera position and a target it works out the yaw and pitch angles that make the camera look at the target
+    //  atan2 gives the left/right angle and asin gives the up/down angle
     inline void yawPitchTowards(const glm::vec3& from, const glm::vec3& to, float& yaw, float& pitch){
         glm::vec3 d = glm::normalize(to - from);
         yaw   = glm::degrees(std::atan2(d.z, d.x));
@@ -117,9 +118,11 @@ namespace InteractionUtil{
 
 
     // fills the objects camera position and angle so the object occupies most of the view
-    // azimuthDeg: side the camera looks from: 90= from +z (where player starts) 0= +x, 180= -x, 270= -z (above the player angle about the vertical axis)
-    // elevationDeg: how high above the objects center the camera sits (angle about the horizontal axis)
-    //distance: <= 0 is computed from the objects size and the 45 degree field of view
+
+    // it places the camera on a circle around the object the azimuth chooses the side (90 means from +z where the player starts), 
+    // and the elevation chooses how high. if you don't give a distance it works one out from the objects size and the 45° field of view 
+    // so the object fills the screen,finally it calls yawPitchTowards so the camera faces the object
+    // This fills in the "camera position and angle" that the spec requires per object
     inline void frameObject(SceneObject& o, float azimuthDeg, float elevationDeg = 15.0f, float distance = -1.0f){
         glm::vec3 focus = focusPoint(o);
         if (distance<= 0.0f)
@@ -132,7 +135,8 @@ namespace InteractionUtil{
     }
 
 
-    // puts the camera exactly at a pose and ProcessMouseMovement(0,0) recomputes front, right, up so the camera is looking where it should
+    // sets the cameras position yaw and pitch and ProcessMouseMovement(0,0) is a trick that makes the camera recompute 
+    // its front, right and up vectors from the new angles
     inline void setCameraPose(Camera& cam, const glm::vec3& pos, float yaw, float pitch){
         cam.Position= pos;
         cam.Yaw= yaw;
@@ -209,7 +213,7 @@ public:
         }
     }
 
-    // call when the scene is switched (keys 1/2) so nothing stays half animated
+    // call when the scene is switched so nothing stays half animated
     void cancel(){
         if (active){
             active->current= active->base;
