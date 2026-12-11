@@ -20,9 +20,9 @@
 #include "nada/scene_common.h"     
 #include "nada/world_shader.h"     
 #include "nada/scene_manager.h"    
-#include "youssef/player.h"
-#include "youssef/camera_rig.h"
-#include "youssef/view_buttons.h"
+#include "player_camera/player.h"
+#include "player_camera/camera_rig.h"
+#include "player_camera/view_buttons.h"
 
 #include "Lab 4 code/model.h"
 

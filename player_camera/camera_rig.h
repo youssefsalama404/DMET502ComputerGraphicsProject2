@@ -11,7 +11,7 @@
 
 #include "nada/scene_common.h"
 #include "Lab 4 code/camera.h"
-#include "youssef/player.h"
+#include "player_camera/player.h"
 
 namespace Keys
 {

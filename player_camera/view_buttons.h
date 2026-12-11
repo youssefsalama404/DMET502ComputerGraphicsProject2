@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "Lab 4 code/shader.h"
-#include "youssef/camera_rig.h"
+#include "player_camera/camera_rig.h"
 
 class ViewButtons
 {
