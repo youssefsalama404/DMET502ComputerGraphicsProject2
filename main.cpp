@@ -20,6 +20,9 @@
 #include "nada/scene_common.h"     
 #include "nada/world_shader.h"     
 #include "nada/scene_manager.h"    
+#include "youssef/player.h"
+#include "youssef/camera_rig.h"
+#include "youssef/view_buttons.h"
 
 #include "Lab 4 code/model.h"
 
@@ -29,21 +32,6 @@ const unsigned int SCR_HEIGHT = 720;
 void framebuffer_size_callback(GLFWwindow*, int width, int height) { glViewport(0, 0, width, height); }
 
 Camera camera(glm::vec3(0.0f, 1.6f, 14.0f));
-void placeholderPlayer(GLFWwindow* window, const Scene& scene, float dt)
-{
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) camera.ProcessKeyboard(FORWARD, dt);
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) camera.ProcessKeyboard(BACKWARD, dt);
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) camera.ProcessKeyboard(LEFT, dt);
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) camera.ProcessKeyboard(RIGHT, dt);
-    float turn = 90.0f * dt / camera.MouseSensitivity;      // 90 degrees per second
-    if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)  camera.ProcessMouseMovement(-turn, 0.0f);
-    if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) camera.ProcessMouseMovement(turn, 0.0f);
-    if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)    camera.ProcessMouseMovement(0.0f, turn);
-    if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)  camera.ProcessMouseMovement(0.0f, -turn);
-    camera.Position.y = 1.6f;                                // walk on the ground
-    camera.Position.x = glm::clamp(camera.Position.x, scene.bounds.minX, scene.bounds.maxX);   // boundaries
-    camera.Position.z = glm::clamp(camera.Position.z, scene.bounds.minZ, scene.bounds.maxZ);
-}
 
 int main()
 {
@@ -86,23 +74,25 @@ int main()
     Audio::playMusic(findAsset("sounds/forest_ambience.wav"));
     
 
+    // youssef bb8 + cameras + the buttons on screen
+    Player player;
+    player.load("models/player/bb-8_droid_star_wars_the_force_awakens.glb");
+    player.reset(scenes.active());  // put him at the start of the first scene
+    CameraRig rig;
+    ViewButtons buttons;
+    buttons.init();
+
     scenes.onSceneChanged.push_back([&](Scene& s) {
         sun.applyScene(s);                                           
-        camera.Position = glm::vec3(s.playerStart.x, 1.6f, s.playerStart.z);  
-        camera.Yaw = s.playerStartYaw; camera.Pitch = 0.0f;
-        camera.ProcessMouseMovement(0.0f, 0.0f);              
-
+        player.reset(s);                  // youssef bb8 goes to the start of the new scene
     });
-    {   
-        Scene& s = scenes.active();
-        camera.Position = glm::vec3(s.playerStart.x, 1.6f, s.playerStart.z);
-    }
 
     std::cout << "\n=== Haunted Forest Cabin ===\n"
               << "  1 / 2        switch scene              H   horror effect on/off\n"
               << "  U            sun colour animated/fixed  I   next sun colour\n"
               << "  [ / ]        sun darker / brighter      M   music on/off\n"
-              << "  W A S D      move (placeholder)         arrows  turn (placeholder)\n"
+              << "  W A S D      move BB-8                  arrows  turn / look up-down\n"
+              << "  T F G        top / front / side view    V   1st <-> 3rd person\n"
               << "  Esc          quit\n\n";
 
     
@@ -128,9 +118,15 @@ int main()
         }
 
         Scene& scene = scenes.active();
-        placeholderPlayer(window, scene, game.dt);               
+
+        int fbw, fbh;
+        glfwGetFramebufferSize(window, &fbw, &fbh);
+        float aspect = (fbh > 0) ? (float)fbw / (float)fbh : 1.0f;
+
+        rig.handleInput(window, keys);                           // youssef T F G V view keys
+        player.update(window, scene, game.dt, true);             // youssef wasd arrows + boundries (true = he can move)
+        rig.apply(camera, player, scene, aspect, game.time, game.horrorBlend);   // youssef put the camera where the view wants + horror shake
         // Mariam interactions update here (E key, animations, camera move/reset)
-        // youssef camera shake while game.horrorBlend > 0
         // mariam horror light flicker while game.horrorBlend > 0
         scenes.update(game.dt);              // Nada horror object motion
         sun.update(game.time);          // nada automatic sun colour
@@ -139,18 +135,14 @@ int main()
         glClearColor(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        int fbw, fbh;
-        glfwGetFramebufferSize(window, &fbw, &fbh);
-        float aspect = (fbh > 0) ? (float)fbw / (float)fbh : 1.0f;
-
         worldShader.use();
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), aspect, 0.1f, 150.0f);   
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), aspect, 0.1f, rig.farPlane());   
         glm::mat4 view = camera.GetViewMatrix();                                                      
         worldShader.setMat4("projection", projection);
         worldShader.setMat4("view", view);
         worldShader.setVec3("viewPos", camera.Position);
         worldShader.setVec3("fogColor", scene.fogColor);
-        worldShader.setFloat("fogDensity", scene.fogDensity);
+        worldShader.setFloat("fogDensity", scene.fogDensity * rig.fogScale());
 
         sun.upload(worldShader);              // nada directional light uniforms
         // Mariam upload the point lights here
@@ -158,7 +150,9 @@ int main()
 
         scenes.draw(worldShader);       // Nada ground + all objects
 
-        // youssef draw the player model here
+        if (rig.playerVisible()) player.draw(worldShader);     // youssef bb8 (not in first person)
+
+        buttons.draw(fbw, fbh, rig);                          // youssef buttons last so theyre on top
 
         glfwSwapBuffers(window);
         glfwPollEvents();
