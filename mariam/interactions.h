@@ -1,10 +1,9 @@
-//Mariam: interaction system+ point lights+ 8 interactive objects
-//covers:
-//[H] Interaction logic: E key + distance + viewing angle check, camera moves to the object, animation plays, camera returns, object resets.
-//[M] Point lights: lamps with attenuation, array of lights in the shader.
-//[E] 8 interactive objects (4 per scene) with DIFFERENT animations (rotate / move / scale / colour)
-//[E] Horror light flicker (lamps dim, black out, jitter, turn red and float)
-//[E] Interaction + horror sounds
+//mariam: interaction system+ point lights+ 8 interactive objects
+//interaction logic: E key+ distance+ viewing angle check, camera moves to object, animation plays, camera returns, object resets
+//point lights: many lamps lighting the area around them each dimming the farther you get(handled by one array in the shader)
+// 8 interactive objects (4 per scene) with diff animations (rotate/ move/ scale/ color)
+// horror light flicker (lamps dim, black out, jitter, turn red and float)
+//interaction + horror sounds
 #ifndef INTERACTIONS_H
 #define INTERACTIONS_H
 
@@ -59,8 +58,11 @@ namespace Sfx{
 
 
 //here is the extra animation settings 
-//InteractionInfo (in scene_common.h) has no field for "which axis / how much / which colour",
-//so they are stored here, per object name, to avoid editing Nada's file.
+//rotate: axis= spin axis,  amount = degrees per second
+// translate: axis= slide direction, amount = distance in world units
+//scale: amount= extra size as a fraction (0.5 so grows 50%)
+//ColorChange: color= the colour the object fades to
+
 struct AnimParams{
     glm::vec3 axis{ 0.0f, 1.0f, 0.0f };// rotate: spin axis, translate: slide direction
     float amount = 1.0f;// rotate: degrees/second, translate: metres,scale: +fraction (0.5 = +50 %)
@@ -114,10 +116,10 @@ namespace InteractionUtil{
 
 
 
-    // Fills the object's "camera position and angle" so the object occupies most of the view.
-    // azimuthDeg: side the camera looks from: 90 = from +z (where the player starts), 0 = +x, 180 = -x, 270 = -z
-    // elevationDeg: how high above the object's centre the camera sits
-    //distance: <= 0 -> computed from the object's size and the 45 degree field of view
+    // fills the objects camera position and angle so the object occupies most of the view
+    // azimuthDeg: side the camera looks from: 90= from +z (where player starts) 0= +x, 180= -x, 270= -z (above the player angle about the vertical axis)
+    // elevationDeg: how high above the objects center the camera sits (angle about the horizontal axis)
+    //distance: <= 0 is computed from the objects size and the 45 degree field of view
     inline void frameObject(SceneObject& o, float azimuthDeg, float elevationDeg = 15.0f, float distance = -1.0f){
         glm::vec3 focus = focusPoint(o);
         if (distance<= 0.0f)
@@ -130,7 +132,7 @@ namespace InteractionUtil{
     }
 
 
-    // puts the camera exactly at a pose and ProcessMouseMovement(0,0) recomputes front, right, up
+    // puts the camera exactly at a pose and ProcessMouseMovement(0,0) recomputes front, right, up so the camera is looking where it should
     inline void setCameraPose(Camera& cam, const glm::vec3& pos, float yaw, float pitch){
         cam.Position= pos;
         cam.Yaw= yaw;
@@ -141,7 +143,7 @@ namespace InteractionUtil{
 
 
 
-//the interaction system
+//the interaction system, this is like a state machine with four phases and we need it cause we need to remember where we are between frames
 //idle: waiting, every frame it looks for an object that is in range and in view
 //E pressed with a valid target means start, E pressed with no target means nothing happens
 //MovingIn: camera glides from the players pose to objects predefined pose
