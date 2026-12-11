@@ -23,6 +23,7 @@
 #include "player_camera/player.h"
 #include "player_camera/camera_rig.h"
 #include "player_camera/view_buttons.h"
+#include "player_camera/player_sounds.h"
 
 #include "Lab 4 code/model.h"
 
@@ -71,13 +72,15 @@ int main()
 
     Audio::init();
     Audio::loadSfx("scene_switch", findAsset("sounds/scene_switch.wav"));
-    Audio::playMusic(findAsset("sounds/forest_ambience.wav"));
+    Audio::playMusic(findAsset("sounds/forest_ambience.wav"), 100);   // volume 0 to 1000, i (youssef lol) lowered it from 450 so bb8 can be heard
     
 
     // youssef bb8 + cameras + the buttons on screen
     Player player;
     player.load("models/player/bb-8_droid_star_wars_the_force_awakens.glb");
     player.reset(scenes.active());  // put him at the start of the first scene
+    PlayerSounds bb8Sounds;
+    bb8Sounds.load();               // turn on / roll / turn off sounds
     CameraRig rig;
     ViewButtons buttons;
     buttons.init();
@@ -125,6 +128,7 @@ int main()
 
         rig.handleInput(window, keys);                           // youssef T F G V view keys
         player.update(window, scene, game.dt, true);             // youssef wasd arrows + boundries (true = he can move)
+        bb8Sounds.update(player.moving, game.dt);                // youssef bb8 sounds when he starts stops rolls
         rig.apply(camera, player, scene, aspect, game.time, game.horrorBlend);   // youssef put the camera where the view wants + horror shake
         // Mariam interactions update here (E key, animations, camera move/reset)
         // mariam horror light flicker while game.horrorBlend > 0

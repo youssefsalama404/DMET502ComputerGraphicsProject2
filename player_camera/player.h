@@ -26,6 +26,7 @@ public:
     float moveSpeed = 3.0f;      // units per second
     float turnSpeed = 100.0f;    // degrees per second for left right arrows
     float pitchSpeed = 60.0f;    // degrees per second for up down arrows
+    bool moving = false;         // true while hes rolling, the sounds use it
 
     // loads the model and splits it into body and head
     void load(const std::string& path)
@@ -83,7 +84,8 @@ public:
         // rolling the ball, it spins around the axis sideways to where it moves
         // angle = distance / radius thats what makes it roll and not slide
         float dist = glm::length(moved);
-        if (dist > 0.00001f)
+        moving = dist > 0.00001f;
+        if (moving)
         {
             glm::vec3 axis = glm::normalize(glm::cross(glm::vec3(0, 1, 0), moved / dist));
             roll = glm::normalize(glm::angleAxis(dist / radius(), axis) * roll);

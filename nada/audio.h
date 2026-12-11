@@ -51,14 +51,15 @@ namespace Audio
             return true;
         }
 
-        inline bool open(const std::string& alias, const std::string& file)
+        inline bool open(const std::string& alias, const std::string& file, bool canChangeVolume = false)
         {
             std::string path = file;
             std::replace(path.begin(), path.end(), '/', '\\');           // MCI likes backslashes
             std::string lower = path;
             std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
             bool mp3 = lower.size() > 4 && lower.substr(lower.size() - 4) == ".mp3";
-            return send("open \"" + path + "\" type " + (mp3 ? "mpegvideo" : "waveaudio") + " alias " + alias);
+            // youssef: waveaudio cant change volume so the music uses mpegvideo (works for wav too)
+            return send("open \"" + path + "\" type " + (mp3 || canChangeVolume ? "mpegvideo" : "waveaudio") + " alias " + alias);
         }
     }
 
@@ -78,7 +79,7 @@ namespace Audio
     inline void playMusic(const std::string& file, int volume0to1000 = 450)
     {
         if (detail::musicLoaded) detail::send("close bgm");
-        detail::musicLoaded = detail::open("bgm", file);
+        detail::musicLoaded = detail::open("bgm", file, true);
         if (detail::musicLoaded)
         {
             detail::send("setaudio bgm volume to " + std::to_string(volume0to1000));
