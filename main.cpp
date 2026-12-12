@@ -6,13 +6,12 @@
 //  model.h mesh.h stb_image.h  (Lab 4 loader)  Nada
 //   scene_common.h   Nada but used by all scene_manager.h scene1_forest.h sun_light.h audio.h world_shader.h   Nada
 //   scene2_cabin.h  Youssef      camera.h / shader.h (from the labs)
-#include "Lab 4 code/shader.h"
-
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <cmath>
 #include <iostream>
 
 #include "Lab 4 code/shader.h"
@@ -111,7 +110,8 @@ int main()
               << "  [ / ]        sun darker / brighter      M   music on/off\n"
               << "  W A S D      move BB-8                  arrows  turn / look up-down\n"
               << "  T F G        top / front / side view    V   1st <-> 3rd person\n"
-              << "  K            bb8 flashlight on/off\n"
+              << "  K            bb8 flashlight on/off      L   lamps on/off\n"
+              << "  E            interact with the object in front of bb8 (when close + looking at it)\n"
               << "  Esc          quit\n\n";
 
     
@@ -148,7 +148,21 @@ int main()
         player.update(window, scene, game.dt, !interactions.busy());             // youssef wasd arrows + boundries (true = he can move)
         bb8Sounds.update(player.moving, game.dt);                // youssef bb8 sounds when he starts stops rolls
         rig.apply(camera, player, scene, aspect, game.time, game.horrorBlend);   // youssef put the camera where the view wants + horror shake
-        interactions.update(window, keys, scene, camera, game.dt); //mariam handle E key + animate the object + move the camera
+        // mariam handle E key + animate the object + move the camera
+        // distance + viewing angle are measured from bb8s eyes and the direction he looks
+        float lookYaw = glm::radians(player.yaw), lookPitch = glm::radians(player.pitch);
+        glm::vec3 lookDir(std::cos(lookYaw) * std::cos(lookPitch), std::sin(lookPitch), std::sin(lookYaw) * std::cos(lookPitch));
+        bool wasBusy = interactions.busy();
+        interactions.update(window, keys, scene, camera, game.dt, player.eyePosition(), lookDir);
+        if (!wasBusy && interactions.busy() && rig.isOverview())
+        {
+            // E pressed in top / front / side view: go back to normal navigation and come back there after the interaction
+            rig.mode = rig.normalMode;
+            Camera normalCam = camera;
+            rig.apply(normalCam, player, scene, aspect, game.time, game.horrorBlend);
+            interactions.setReturnPose(normalCam.Position, normalCam.Yaw, normalCam.Pitch);
+        }
+        rig.followCamera = interactions.busy();
         lamps.handleInput(window, keys);//mariam L key
         lamps.update(game.time, game.horrorBlend);//mariam flicker the lamps + horror effect
         scenes.update(game.dt);              // Nada horror object motion

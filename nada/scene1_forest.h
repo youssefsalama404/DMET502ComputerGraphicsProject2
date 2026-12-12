@@ -24,11 +24,11 @@ inline void buildScene1(Scene& s)
 
     
 
-    {   // 1) pine tree: tall, sways like it is creaking in horror mode
+    {   // 1) big old tree stump (the file in pine_tree_01 is a stump): sways like it is creaking in horror mode
         Transform t;
         t.position = glm::vec3(-11.0f, 0.0f, -13.0f);
         t.rotationDeg = glm::vec3(0.0f, 35.0f, 0.0f);
-        SceneObject& o = s.addObject("pine_tree", "models/scene1/pine_tree_01", t, 11.0f);
+        SceneObject& o = s.addObject("tree_stump", "models/scene1/pine_tree_01", t, 3.0f);   // real stump size (11 made it a hill)
         o.shininess = 8.0f;
         o.horror = HorrorInfo{ HorrorMotion::Sway, 0.7f, 2.0f, 0.0f };
     }
@@ -47,10 +47,10 @@ inline void buildScene1(Scene& s)
         o.shininess = 4.0f;
         o.horror = HorrorInfo{ HorrorMotion::Breathe, 0.9f, 0.06f, 2.4f };
     }
-    {   // 4) fir tree: drifts in a small slow circle in horror mode
+    {   // 4) fern bush (the file in fir_tree_01 is a fern): drifts in a small slow circle in horror mode
         Transform t;
         t.position = glm::vec3(-14.0f, 0.0f, 3.0f);
-        SceneObject& o = s.addObject("fir_tree", "models/scene1/fir_tree_01", t, 9.0f);
+        SceneObject& o = s.addObject("fern", "models/scene1/fir_tree_01", t, 2.0f);   // real fern size
         o.shininess = 8.0f;
         o.horror = HorrorInfo{ HorrorMotion::Drift, 0.5f, 0.35f, 4.0f };
     }

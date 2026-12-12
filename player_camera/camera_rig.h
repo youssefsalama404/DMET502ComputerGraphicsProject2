@@ -32,6 +32,7 @@ public:
     ViewMode normalMode = ViewMode::ThirdPerson;  // first or third person, we go back to this one
 
     float followDistance = 4.0f;  // third person how far behind him
+    bool followCamera = false;    // true while an interaction moves the camera: use the lab camera even in top/front/side
 
     void handleInput(GLFWwindow* window, KeyLatch& keys)
     {
@@ -97,8 +98,12 @@ public:
             else pull = glm::min(t, pull + dt * 1.5f);
 
             cam.Position = aboveHead + (wanted - aboveHead) * pull;
+            // when a wall pushed the camera close to him (small room), lift it up and look down a bit
+            // so the upper part of bb8 always stays in the picture
+            float lift = 1.0f - pull;
+            cam.Position.y += lift * 0.6f;
             cam.Yaw = player.yaw;
-            cam.Pitch = player.pitch;
+            cam.Pitch = glm::max(player.pitch - lift * 18.0f, -80.0f);
         }
         else
         {
@@ -152,12 +157,12 @@ public:
     // the view and projection to give the shader, use these instead of the lab cameras own ones
     glm::mat4 view(const Camera& cam) const
     {
-        if (isOverview()) return glm::lookAt(eye, eye + dir, up);
+        if (isOverview() && !followCamera) return glm::lookAt(eye, eye + dir, up);
         return cam.GetViewMatrix();
     }
     glm::mat4 projection(const Camera& cam, float aspect) const
     {
-        if (isOverview()) return glm::ortho(-orthoW, orthoW, -orthoH, orthoH, cutNear, cutFar);
+        if (isOverview() && !followCamera) return glm::ortho(-orthoW, orthoW, -orthoH, orthoH, cutNear, cutFar);
         return glm::perspective(glm::radians(cam.Zoom), aspect, 0.1f, 150.0f);
     }
 

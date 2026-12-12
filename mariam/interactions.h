@@ -165,11 +165,14 @@ public:
     bool busy() const { return phase != Phase::Idle; }
 
     // Call once per frame after player has been moved
-    void update(GLFWwindow* window, KeyLatch& keys, Scene& scene, Camera& cam, float dt){
+    // viewerPos / viewerDir = the players eyes and where he looks, so the distance and viewing angle
+    // are measured from the PLAYER (not from the third person / top view camera that floats away from him)
+    void update(GLFWwindow* window, KeyLatch& keys, Scene& scene, Camera& cam, float dt,
+                const glm::vec3& viewerPos, const glm::vec3& viewerDir){
         bool ePressed = keys.pressed(window, Keys::INTERACT); // true only on the frame E goes down
         switch (phase){
         case Phase::Idle:{
-            SceneObject* target= findTarget(scene, cam);// distance+ viewing angle test
+            SceneObject* target= findTarget(scene, viewerPos, viewerDir);// distance+ viewing angle test
             printHint(target);
             if (ePressed && target) start(*target, cam);
             break;
@@ -215,6 +218,12 @@ public:
         }
     }
 
+    // where the camera glides back to after the interaction (used when E is pressed in top/front/side view,
+    // then the camera comes back to normal navigation instead of the far away overview spot)
+    void setReturnPose(const glm::vec3& pos, float yaw, float pitch){
+        savedPos=pos; savedYaw=yaw; savedPitch=pitch;
+    }
+
     // call when the scene is switched so nothing stays half animated
     void cancel(){
         if (active){
@@ -235,16 +244,16 @@ private:
     glm::vec3 savedTint{1.0f}; // objects color before the interaction
 
     // the nearest interactive object that passes both tests (its own range and its own view angle)
-    SceneObject* findTarget(Scene& scene, const Camera& cam){
+    SceneObject* findTarget(Scene& scene, const glm::vec3& viewerPos, const glm::vec3& viewerDir){
         SceneObject* best= nullptr;
         float bestDist= 1e9f;
         for (SceneObject& o:scene.objects){
             if (!o.interaction.interactive || o.interaction.anim==AnimType::None)continue;
-            glm::vec3 toObj=InteractionUtil::focusPoint(o)-cam.Position;
+            glm::vec3 toObj=InteractionUtil::focusPoint(o)-viewerPos;
             float dist = glm::length(toObj);
             if (dist>o.interaction.range||dist< 1e-4f) continue;// test 1: distance
 
-            float cosA =glm::dot(glm::normalize(toObj), cam.Front);
+            float cosA =glm::dot(glm::normalize(toObj), glm::normalize(viewerDir));
             float angle=glm::degrees(std::acos(glm::clamp(cosA, -1.0f, 1.0f)));// angle between where we look and the object
             if (angle > o.interaction.viewAngleDeg) continue;// test 2: viewing angle
             if (dist< bestDist) {bestDist=dist; best=&o;} // keep the nearest
@@ -507,16 +516,22 @@ namespace Interactive{
         else{
             //scene 2: cabin (bounds -6..6, player starts at z = 4.5) -----
             // !!check these positions against youssef's cabin models so nothing overlaps
-           addInteractive(s, "bed","models/scene2/interactive/bed", glm::vec3(3.0f, 0.0f, -4.88f), 0.0f, 2.6f, // youssef headboard against the back wall, bigger
+           SceneObject& bed = addInteractive(s, "bed","models/scene2/interactive/bed", glm::vec3(3.0f, 0.0f, -4.88f), 0.0f, 2.6f, // youssef headboard against the back wall, bigger
              AnimType::ColorChange, 5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 1.0f,   glm::vec3(0.3f, 0.5f, 1.0f) }, 90.0f, 10.0f);
-            addInteractive(s, "rocking_chair", "models/scene2/interactive/rocking_chair", glm::vec3(-5.2f, 0.0f, -5.2f), 45.0f, 1.1f, // youssef back left corner, turned to face the room
+            SceneObject& rocking = addInteractive(s, "rocking_chair", "models/scene2/interactive/rocking_chair", glm::vec3(-5.2f, 0.0f, -5.2f), 45.0f, 1.1f, // youssef back left corner, turned to face the room
             AnimType::Rotate,5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 144.0f, glm::vec3(1.0f) },90.0f, 20.0f);
-           addInteractive(s, "cabinet","models/scene2/interactive/cabinet",glm::vec3(-5.8f, 0.0f, -1.6f), 90.0f, 2.6f, // youssef back against the left wall facing the room, bigger
+           SceneObject& cabinet = addInteractive(s, "cabinet","models/scene2/interactive/cabinet",glm::vec3(-5.8f, 0.0f, -1.6f), 90.0f, 2.6f, // youssef back against the left wall facing the room, bigger
              AnimType::Translate, 5.0f, 3.5f, 40.0f, AnimParams{ glm::vec3(1, 0, 0), 0.7f,   glm::vec3(1.0f) },90.0f, 10.0f);
-            addInteractive(s, "bullhead","models/scene2/interactive/bullhead", glm::vec3(-1.2f, 2.3f, -5.94f), 0.0f, 0.8f, // youssef hung on the back wall
-             AnimType::Scale, 5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 0.8f,   glm::vec3(1.0f) },90.0f, 15.0f);
+            SceneObject& bull = addInteractive(s, "bullhead","models/scene2/interactive/bullhead", glm::vec3(-1.2f, 2.3f, -5.94f), 0.0f, 0.8f, // youssef hung on the back wall
+             AnimType::Scale, 5.0f, 4.0f, 50.0f, AnimParams{ glm::vec3(0, 1, 0), 0.8f,   glm::vec3(1.0f) },90.0f, 15.0f);
 
-            s.lampPositions = { glm::vec3(5.2f, 1.8f, -5.4f), glm::vec3(-2.0f, 2.2f, 0.0f) };  // youssef first lamp moved next to the bed
+            // horror mode: the cabin furniture moves by itself too
+            rocking.horror = HorrorInfo{ HorrorMotion::Sway, 1.6f, 8.0f, 0.0f };   // rocks on its own
+            cabinet.horror = HorrorInfo{ HorrorMotion::Twitch, 0.5f, 3.0f, 1.5f };  // sudden shakes
+            bull.horror    = HorrorInfo{ HorrorMotion::Twitch, 0.8f, 10.0f, 0.4f }; // head jerks
+            bed.horror     = HorrorInfo{ HorrorMotion::Breathe, 0.7f, 0.03f, 2.0f }; // breathes
+
+            s.lampPositions = { glm::vec3(5.2f, 1.8f, -5.4f), glm::vec3(-2.0f, 0.9f, -2.5f) };  // youssef first lamp next to the bed, second = the fire in the coal pot
         }
     }
 }

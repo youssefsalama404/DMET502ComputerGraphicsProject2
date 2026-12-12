@@ -126,7 +126,38 @@ namespace YoussefModels
             for (SceneObject& o : s.objects)
                 if (o.name.rfind("wall_", 0) == 0) o.shininess = 8.0f;  // paper isnt shiny
 
-            // my other cabin models go here
+            // my other cabin models (Khronos glTF sample models, licences next to them in models/youssef/cabin)
+            {   // 2) old leather sofa against the right wall, facing into the room
+                Transform t;
+                t.position = glm::vec3(5.0f, 0.0f, 1.0f);
+                t.rotationDeg = glm::vec3(0.0f, -90.0f, 0.0f);
+                SceneObject& o = s.addObject("sofa", "models/youssef/cabin/SheenWoodLeatherSofa.glb", t, 2.4f);
+                o.shininess = 16.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Breathe, 0.8f, 0.04f, 0.5f };  // swells like something is under it
+            }
+            {   // 3) pot of glowing coals in the middle of the room = the fire (point light sits on it, see interactions.h)
+                Transform t;
+                t.position = glm::vec3(-2.0f, 0.0f, -2.5f);
+                SceneObject& o = s.addObject("coal_pot", "models/youssef/cabin/PotOfCoals.glb", t, 0.8f);
+                o.shininess = 48.0f;  // copper
+                o.horror = HorrorInfo{ HorrorMotion::Drift, 0.6f, 0.15f, 1.0f };  // slides around on its own
+            }
+            {   // 4) fish trophy hung on the right wall above the sofa
+                Transform t;
+                t.position = glm::vec3(5.95f, 2.3f, 1.0f);
+                t.rotationDeg = glm::vec3(0.0f, 90.0f, 0.0f);
+                SceneObject& o = s.addObject("fish_trophy", "models/youssef/cabin/BarramundiFish.glb", t, 1.2f, false);
+                o.shininess = 32.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Twitch, 0.7f, 12.0f, 2.0f };  // flaps like its still alive
+            }
+            {   // 5) antique camera on its tripod in the front left corner, pointing at the room
+                Transform t;
+                t.position = glm::vec3(-4.8f, 0.0f, 4.6f);
+                t.rotationDeg = glm::vec3(0.0f, 135.0f, 0.0f);
+                SceneObject& o = s.addObject("antique_camera", "models/youssef/cabin/AntiqueCamera.glb", t, 1.7f);
+                o.shininess = 32.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Sway, 0.5f, 4.0f, 3.0f };  // slowly turns and creaks
+            }
         }
     }
 }
