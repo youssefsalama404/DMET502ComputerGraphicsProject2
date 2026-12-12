@@ -159,8 +159,8 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         worldShader.use();
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), aspect, 0.1f, rig.farPlane());   
-        glm::mat4 view = camera.GetViewMatrix();                                                      
+        glm::mat4 projection = rig.projection(camera, aspect);   // youssef normal perspective, or flat (orthographic) in top front side
+        glm::mat4 view = rig.view(camera);                       // youssef
         worldShader.setMat4("projection", projection);
         worldShader.setMat4("view", view);
         worldShader.setVec3("viewPos", camera.Position);

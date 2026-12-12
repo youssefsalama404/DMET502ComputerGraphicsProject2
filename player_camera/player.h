@@ -178,29 +178,61 @@ private:
         hi = it->second.second;
     }
 
-    // collision with the scene models: every model gets a circle on the ground around its bottom part,
-    // if bb8 ends up inside one he gets pushed back to its edge (so he slides along it)
+public:
+    // the circle on the ground a model takes up (around its bottom part) and how high the model goes
+    // false for walls, theyre flat and the scene boundry already stops things there
+    static bool objectCircle(const SceneObject& o, glm::vec2& center, float& r, float& top)
+    {
+        if (o.name.rfind("wall_", 0) == 0) return false;
+
+        bool real = o.model && o.model->loaded;
+        glm::vec3 lo(-0.5f), hi(0.5f);  // placeholder box if the model isnt downloaded yet
+        if (real) footprint(o.model, lo, hi);
+        float fullTop = real ? o.model->boundsMax.y : 0.5f;  // top of the whole model not just the bottom part
+
+        // move the corners of the bottom box to where the model is in the world
+        glm::mat4 m = o.modelMatrix();
+        glm::vec3 wmin(1e9f), wmax(-1e9f);
+        top = -1e9f;
+        for (int c = 0; c < 8; c++)
+        {
+            glm::vec3 corner((c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z);
+            glm::vec3 p = glm::vec3(m * glm::vec4(corner, 1.0f));
+            wmin = glm::min(wmin, p);
+            wmax = glm::max(wmax, p);
+            corner.y = fullTop;
+            top = glm::max(top, (m * glm::vec4(corner, 1.0f)).y);
+        }
+
+        center = glm::vec2(0.5f * (wmin.x + wmax.x), 0.5f * (wmin.z + wmax.z));
+        r = 0.2f * ((wmax.x - wmin.x) + (wmax.z - wmin.z));  // a bit smaller than the box so its not too strict
+        return true;
+    }
+
+    // true if a point (the camera) is inside the scene and not inside a model, margin = how much space around it
+    static bool spotIsFree(const Scene& scene, glm::vec3 p, float margin)
+    {
+        if (p.x < scene.bounds.minX + margin || p.x > scene.bounds.maxX - margin) return false;
+        if (p.z < scene.bounds.minZ + margin || p.z > scene.bounds.maxZ - margin) return false;
+
+        for (const SceneObject& o : scene.objects)
+        {
+            glm::vec2 c; float r, top;
+            if (!objectCircle(o, c, r, top)) continue;
+            if (p.y < top + margin && glm::length(glm::vec2(p.x, p.z) - c) < r + margin) return false;
+        }
+        return true;
+    }
+
+private:
+    // collision with the scene models: if bb8 ends up inside a models circle he gets pushed
+    // back to its edge (so he slides along it)
     void pushOutOfObjects(const Scene& scene)
     {
         for (const SceneObject& o : scene.objects)
         {
-            if (o.name.rfind("wall_", 0) == 0) continue;  // walls are flat, the scene boundry already stops him there
-
-            // the models bottom box (placeholder box if the model isnt downloaded yet) moved to where it is in the world
-            glm::vec3 lo(-0.5f), hi(0.5f);
-            if (o.model->loaded) footprint(o.model, lo, hi);
-            glm::mat4 m = o.modelMatrix();
-            glm::vec3 wmin(1e9f), wmax(-1e9f);
-            for (int c = 0; c < 8; c++)  // the 8 corners of the box
-            {
-                glm::vec3 corner((c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z);
-                glm::vec3 p = glm::vec3(m * glm::vec4(corner, 1.0f));
-                wmin = glm::min(wmin, p);
-                wmax = glm::max(wmax, p);
-            }
-
-            glm::vec2 center(0.5f * (wmin.x + wmax.x), 0.5f * (wmin.z + wmax.z));
-            float objRadius = 0.2f * ((wmax.x - wmin.x) + (wmax.z - wmin.z));  // a bit smaller than the box so its not too strict
+            glm::vec2 center; float objRadius, top;
+            if (!objectCircle(o, center, objRadius, top)) continue;
             float minDist = objRadius + radius();
 
             glm::vec2 away = glm::vec2(position.x, position.z) - center;
