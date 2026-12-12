@@ -141,17 +141,23 @@ public:
             cam.Position = eye;  // so the lighting knows where the camera is
         }
 
-        // horror shake, horror goes 0 to 1 slowly so it fades in and out
-        if (horror > 0.0f)
-        {
-            glm::vec3 shake = horror * 0.04f * glm::vec3(std::sin(time * 31.0f), std::sin(time * 27.0f), std::sin(time * 19.0f));
-            cam.Position += shake;
-            eye += shake;
-            cam.Yaw += horror * 1.2f * std::sin(time * 23.0f);
-            cam.Pitch += horror * 0.9f * std::sin(time * 29.0f);
-        }
+       // Less intense horror camera shake
+if (horror > 0.0f)
+{
+    glm::vec3 shake = horror * 0.015f * glm::vec3(
+        std::sin(time * 31.0f),
+        std::sin(time * 27.0f),
+        std::sin(time * 19.0f)
+    );
 
-        cam.ProcessMouseMovement(0.0f, 0.0f);  // trick to make the lab camera update its front vector from yaw pitch
+    cam.Position += shake;
+    eye += shake;
+
+    cam.Yaw += horror * 0.3f * std::sin(time * 23.0f);
+    cam.Pitch += horror * 0.2f * std::sin(time * 29.0f);
+}
+
+cam.ProcessMouseMovement(0.0f, 0.0f);
     }
 
     // the view and projection to give the shader, use these instead of the lab cameras own ones
