@@ -92,7 +92,7 @@ namespace YoussefModels
             std::vector<glm::vec3> taken = {
                 { 0, 0, 14 }, { 0, 0, -12 },                                     // bb8 start, hut
                 { -11, 0, -13 }, { 14, 0, -10 }, { 12, 0, 4 }, { -14, 0, 3 },     // nadas models
-                { 3, 0, 6 }, { -5, 0, 0 }, { 6, 0, -4 }, { -8, 0, 8 },            // mariams objects
+                { 3, 0, 6 }, { -5, 0, 0 }, { 3.8f, 0, -8.6f }, { -3.6f, 0, -8.8f },  // mariams objects (chair + chest are by the hut now)
                 { -3, 0, 10 }, { 8, 0, 0 },                                      // mariams lamps
             };
             int inside = 0;

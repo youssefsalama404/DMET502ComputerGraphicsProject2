@@ -496,9 +496,9 @@ namespace Interactive{
              AnimType::ColorChange, 5.0f, 4.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 1.0f,  glm::vec3(0.2f, 1.0f, 0.3f)}, 90.0f, 15.0f);
             addInteractive(s, "stool", "models/scene1/interactive/stool", glm::vec3(-5.0f, 0.0f,0.0f), 0.0f, 0.8f,
              AnimType::Rotate,5.0f, 5.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 72.0f, glm::vec3(1.0f)},90.0f, 10.0f);
-           addInteractive(s, "chair","models/scene1/interactive/chair",glm::vec3( 6.0f, 0.0f, -4.0f), 0.0f, 1.2f,
+           addInteractive(s, "chair","models/scene1/interactive/chair",glm::vec3( 3.8f, 0.0f, -8.6f), -25.0f, 1.2f, // youssef moved next to the hut, facing the clearing
              AnimType::Scale,5.0f, 5.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 0.35f, glm::vec3(1.0f) }, 90.0f, 10.0f);
-            addInteractive(s, "treasure_chest","models/scene1/interactive/treasure_chest", glm::vec3(-8.0f, 0.0f, 8.0f), 0.0f, 1.0f,
+            addInteractive(s, "treasure_chest","models/scene1/interactive/treasure_chest", glm::vec3(-3.6f, 0.0f, -8.8f), 15.0f, 1.0f, // youssef moved next to the hut
              AnimType::Translate,   5.0f, 4.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 0.8f,  glm::vec3(1.0f)},90.0f, 15.0f);
 
             // lamp positions for the point lights 
@@ -507,16 +507,16 @@ namespace Interactive{
         else{
             //scene 2: cabin (bounds -6..6, player starts at z = 4.5) -----
             // !!check these positions against youssef's cabin models so nothing overlaps
-           addInteractive(s, "bed","models/scene2/interactive/bed", glm::vec3(3.5f, 0.0f, -3.5f), 0.0f, 2.0f,
+           addInteractive(s, "bed","models/scene2/interactive/bed", glm::vec3(3.0f, 0.0f, -4.88f), 0.0f, 2.6f, // youssef headboard against the back wall, bigger
              AnimType::ColorChange, 5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 1.0f,   glm::vec3(0.3f, 0.5f, 1.0f) }, 90.0f, 10.0f);
-            addInteractive(s, "rocking_chair", "models/scene2/interactive/rocking_chair", glm::vec3(-3.5f, 0.0f, -1.0f), 0.0f, 1.1f,
+            addInteractive(s, "rocking_chair", "models/scene2/interactive/rocking_chair", glm::vec3(-5.2f, 0.0f, -5.2f), 45.0f, 1.1f, // youssef back left corner, turned to face the room
             AnimType::Rotate,5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 144.0f, glm::vec3(1.0f) },90.0f, 20.0f);
-           addInteractive(s, "cabinet","models/scene2/interactive/cabinet",glm::vec3(-4.8f, 0.0f, -4.5f), 0.0f, 1.0f,
+           addInteractive(s, "cabinet","models/scene2/interactive/cabinet",glm::vec3(-5.8f, 0.0f, -1.6f), 90.0f, 2.6f, // youssef back against the left wall facing the room, bigger
              AnimType::Translate, 5.0f, 3.5f, 40.0f, AnimParams{ glm::vec3(1, 0, 0), 0.7f,   glm::vec3(1.0f) },90.0f, 10.0f);
-            addInteractive(s, "bullhead","models/scene2/interactive/bullhead", glm::vec3( 0.5f, 1.2f, -5.5f), 0.0f, 0.8f,
+            addInteractive(s, "bullhead","models/scene2/interactive/bullhead", glm::vec3(-1.2f, 2.3f, -5.94f), 0.0f, 0.8f, // youssef hung on the back wall
              AnimType::Scale, 5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 0.8f,   glm::vec3(1.0f) },90.0f, 15.0f);
 
-            s.lampPositions = { glm::vec3(3.5f, 1.6f, -3.5f), glm::vec3(-2.0f, 2.2f, 0.0f) };
+            s.lampPositions = { glm::vec3(5.2f, 1.8f, -5.4f), glm::vec3(-2.0f, 2.2f, 0.0f) };  // youssef first lamp moved next to the bed
         }
     }
 }

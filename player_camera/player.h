@@ -179,33 +179,50 @@ private:
     }
 
 public:
-    // the circle on the ground a model takes up (around its bottom part) and how high the model goes
+    // the box a model takes up on the ground (its bottom part, turned and scaled the same as the model)
+    // works in the models own space so a long bed or a wide wardrobe gets a long box not a round circle
     // false for walls, theyre flat and the scene boundry already stops things there
-    static bool objectCircle(const SceneObject& o, glm::vec2& center, float& r, float& top)
+    static bool objectBox(const SceneObject& o, glm::mat4& m, glm::vec3& lo, glm::vec3& hi, float& top)
     {
         if (o.name.rfind("wall_", 0) == 0) return false;
 
         bool real = o.model && o.model->loaded;
-        glm::vec3 lo(-0.5f), hi(0.5f);  // placeholder box if the model isnt downloaded yet
+        lo = glm::vec3(-0.5f);  // placeholder box if the model isnt downloaded yet
+        hi = glm::vec3(0.5f);
         if (real) footprint(o.model, lo, hi);
-        float fullTop = real ? o.model->boundsMax.y : 0.5f;  // top of the whole model not just the bottom part
+        m = o.modelMatrix();
 
-        // move the corners of the bottom box to where the model is in the world
-        glm::mat4 m = o.modelMatrix();
-        glm::vec3 wmin(1e9f), wmax(-1e9f);
+        // top of the whole model in the world (the camera can go over low things)
+        float fullTop = real ? o.model->boundsMax.y : 0.5f;
         top = -1e9f;
-        for (int c = 0; c < 8; c++)
+        for (int c = 0; c < 4; c++)
         {
-            glm::vec3 corner((c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z);
-            glm::vec3 p = glm::vec3(m * glm::vec4(corner, 1.0f));
-            wmin = glm::min(wmin, p);
-            wmax = glm::max(wmax, p);
-            corner.y = fullTop;
+            glm::vec3 corner((c & 1) ? hi.x : lo.x, fullTop, (c & 2) ? hi.z : lo.z);
             top = glm::max(top, (m * glm::vec4(corner, 1.0f)).y);
         }
+        return true;
+    }
 
-        center = glm::vec2(0.5f * (wmin.x + wmax.x), 0.5f * (wmin.z + wmax.z));
-        r = 0.2f * ((wmax.x - wmin.x) + (wmax.z - wmin.z));  // a bit smaller than the box so its not too strict
+    // if point p (on the ground) is inside the models box grown by margin, returns true and
+    // gives back the closest spot just outside it
+    static bool insideBox(const glm::mat4& m, glm::vec3 lo, glm::vec3 hi, glm::vec3 p, float margin, glm::vec3& outside)
+    {
+        glm::vec3 local = glm::vec3(glm::inverse(m) * glm::vec4(p, 1.0f));  // the point in the models own space
+        float s = glm::length(glm::vec3(m[0]));                              // how much the model is scaled
+        float g = margin / s;                                                // margin in the models own size
+
+        float left = local.x - (lo.x - g), right = (hi.x + g) - local.x;    // how deep inside from each side
+        float back = local.z - (lo.z - g), front = (hi.z + g) - local.z;
+        if (left <= 0 || right <= 0 || back <= 0 || front <= 0) return false;  // not inside
+
+        // push out thru the closest side
+        float least = glm::min(glm::min(left, right), glm::min(back, front));
+        if (least == left) local.x = lo.x - g;
+        else if (least == right) local.x = hi.x + g;
+        else if (least == back) local.z = lo.z - g;
+        else local.z = hi.z + g;
+
+        outside = glm::vec3(m * glm::vec4(local, 1.0f));
         return true;
     }
 
@@ -217,31 +234,26 @@ public:
 
         for (const SceneObject& o : scene.objects)
         {
-            glm::vec2 c; float r, top;
-            if (!objectCircle(o, c, r, top)) continue;
-            if (p.y < top + margin && glm::length(glm::vec2(p.x, p.z) - c) < r + margin) return false;
+            glm::mat4 m; glm::vec3 lo, hi, unused; float top;
+            if (!objectBox(o, m, lo, hi, top)) continue;
+            if (p.y < top + margin && insideBox(m, lo, hi, p, margin, unused)) return false;
         }
         return true;
     }
 
 private:
-    // collision with the scene models: if bb8 ends up inside a models circle he gets pushed
-    // back to its edge (so he slides along it)
+    // collision with the scene models: if bb8 ends up inside a models box he gets pushed
+    // back out of its closest side (so he slides along it)
     void pushOutOfObjects(const Scene& scene)
     {
         for (const SceneObject& o : scene.objects)
         {
-            glm::vec2 center; float objRadius, top;
-            if (!objectCircle(o, center, objRadius, top)) continue;
-            float minDist = objRadius + radius();
-
-            glm::vec2 away = glm::vec2(position.x, position.z) - center;
-            float dist = glm::length(away);
-            if (dist < minDist)
+            glm::mat4 m; glm::vec3 lo, hi, outside; float top;
+            if (!objectBox(o, m, lo, hi, top)) continue;
+            if (insideBox(m, lo, hi, position, radius(), outside))
             {
-                glm::vec2 dir = dist > 0.0001f ? away / dist : glm::vec2(-forward().x, -forward().z);  // exactly in the middle = push him back
-                position.x = center.x + dir.x * minDist;
-                position.z = center.y + dir.y * minDist;
+                position.x = outside.x;
+                position.z = outside.z;
             }
         }
     }
