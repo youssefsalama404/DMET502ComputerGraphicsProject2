@@ -25,6 +25,7 @@
 #include "player_camera/view_buttons.h"
 #include "player_camera/player_sounds.h"
 #include "mariam/interactions.h"
+#include "scenery/youssef_models.h"
 
 #include "Lab 4 code/model.h"
 
@@ -66,7 +67,9 @@ int main()
     SceneManager scenes;
     scenes.load();  
     Interactive::addInteractiveObjects(scenes.scenes[0], 0);
-    Interactive::addInteractiveObjects(scenes.scenes[1], 1);     
+    Interactive::addInteractiveObjects(scenes.scenes[1], 1);
+    YoussefModels::add(scenes.scenes[0], 0);  // youssef hut + my other scenery models
+    YoussefModels::add(scenes.scenes[1], 1);     
 
     SunLight sun;
     sun.applyScene(scenes.active());

@@ -72,6 +72,8 @@ public:
                 glm::vec3 old = position;
                 position += glm::normalize(dir) * moveSpeed * dt;  // normalize so diagonal isnt faster
 
+                pushOutOfObjects(scene);  // dont roll thru the models
+
                 // boundries, minus the radius so the ball doesnt go half thru the edge
                 float r = radius();
                 position.x = glm::clamp(position.x, scene.bounds.minX + r, scene.bounds.maxX - r);
@@ -154,6 +156,40 @@ private:
 
     glm::quat roll{ 1.0f, 0.0f, 0.0f, 0.0f };  // how much the ball rolled so far
     float lean = 0.0f, sideLean = 0.0f;
+
+    // collision with the scene models: every model gets a circle on the ground around it,
+    // if bb8 ends up inside one he gets pushed back to its edge (so he slides along it)
+    void pushOutOfObjects(const Scene& scene)
+    {
+        for (const SceneObject& o : scene.objects)
+        {
+            // the models box (placeholder box if the model isnt downloaded yet) moved to where it is in the world
+            glm::vec3 lo = o.model->loaded ? o.model->boundsMin : glm::vec3(-0.5f);
+            glm::vec3 hi = o.model->loaded ? o.model->boundsMax : glm::vec3(0.5f);
+            glm::mat4 m = o.modelMatrix();
+            glm::vec3 wmin(1e9f), wmax(-1e9f);
+            for (int c = 0; c < 8; c++)  // the 8 corners of the box
+            {
+                glm::vec3 corner((c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z);
+                glm::vec3 p = glm::vec3(m * glm::vec4(corner, 1.0f));
+                wmin = glm::min(wmin, p);
+                wmax = glm::max(wmax, p);
+            }
+
+            glm::vec2 center(0.5f * (wmin.x + wmax.x), 0.5f * (wmin.z + wmax.z));
+            float objRadius = 0.2f * ((wmax.x - wmin.x) + (wmax.z - wmin.z));  // a bit smaller than the box so its not too strict
+            float minDist = objRadius + radius();
+
+            glm::vec2 away = glm::vec2(position.x, position.z) - center;
+            float dist = glm::length(away);
+            if (dist < minDist)
+            {
+                glm::vec2 dir = dist > 0.0001f ? away / dist : glm::vec2(-forward().x, -forward().z);  // exactly in the middle = push him back
+                position.x = center.x + dir.x * minDist;
+                position.z = center.y + dir.y * minDist;
+            }
+        }
+    }
 
     void splitParts()
     {
