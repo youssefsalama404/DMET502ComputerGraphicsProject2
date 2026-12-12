@@ -505,13 +505,13 @@ namespace Interactive{
         else{
             //scene 2: cabin (bounds -6..6, player starts at z = 4.5) -----
             // !!check these positions against youssef's cabin models so nothing overlaps
-            addInteractive(s, "floor_lamp","models/scene2/interactive/floor_lamp", glm::vec3(3.5f, 0.0f, -3.5f), 0.0f, 1.7f,
+           addInteractive(s, "bed","models/scene2/interactive/bed", glm::vec3(3.5f, 0.0f, -3.5f), 0.0f, 2.0f,
              AnimType::ColorChange, 5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 1.0f,   glm::vec3(0.3f, 0.5f, 1.0f) }, 90.0f, 10.0f);
             addInteractive(s, "rocking_chair", "models/scene2/interactive/rocking_chair", glm::vec3(-3.5f, 0.0f, -1.0f), 0.0f, 1.1f,
             AnimType::Rotate,5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 144.0f, glm::vec3(1.0f) },90.0f, 20.0f);
-            addInteractive(s, "wardrobe","models/scene2/interactive/wardrobe",glm::vec3(-4.8f, 0.0f, -4.5f), 0.0f, 2.0f,
+           addInteractive(s, "cabinet","models/scene2/interactive/cabinet",glm::vec3(-4.8f, 0.0f, -4.5f), 0.0f, 1.0f,
              AnimType::Translate, 5.0f, 3.5f, 40.0f, AnimParams{ glm::vec3(1, 0, 0), 0.7f,   glm::vec3(1.0f) },90.0f, 10.0f);
-            addInteractive(s, "skull", "models/scene2/interactive/skull",glm::vec3( 0.5f, 0.0f, -4.5f), 0.0f, 0.6f,
+            addInteractive(s, "bullhead","models/scene2/interactive/bullhead", glm::vec3( 0.5f, 1.2f, -5.5f), 0.0f, 0.8f,
              AnimType::Scale, 5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 0.8f,   glm::vec3(1.0f) },90.0f, 15.0f);
 
             s.lampPositions = { glm::vec3(3.5f, 1.6f, -3.5f), glm::vec3(-2.0f, 2.2f, 0.0f) };
