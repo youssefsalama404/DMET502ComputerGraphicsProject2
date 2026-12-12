@@ -186,6 +186,8 @@ public:
         }
         case Phase::Playing:{
             t+=dt;
+            InteractionUtil::setCameraPose(cam, active->interaction.cameraPos,
+                 active->interaction.cameraYaw, active->interaction.cameraPitch);// holds the camera still while the object animates
             float u= glm::clamp(t/active->interaction.duration, 0.0f, 1.0f);
             animate(*active, u);
             if (u >= 1.0f){

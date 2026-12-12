@@ -139,7 +139,7 @@ int main()
         float aspect = (fbh > 0) ? (float)fbw / (float)fbh : 1.0f;
 
         rig.handleInput(window, keys);                           // youssef T F G V view keys
-        player.update(window, scene, game.dt, true);             // youssef wasd arrows + boundries (true = he can move)
+        player.update(window, scene, game.dt, !interactions.busy());             // youssef wasd arrows + boundries (true = he can move)
         bb8Sounds.update(player.moving, game.dt);                // youssef bb8 sounds when he starts stops rolls
         rig.apply(camera, player, scene, aspect, game.time, game.horrorBlend);   // youssef put the camera where the view wants + horror shake
         interactions.update(window, keys, scene, camera, game.dt); //mariam handle E key + animate the object + move the camera
