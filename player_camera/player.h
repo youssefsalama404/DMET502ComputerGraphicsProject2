@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -157,15 +158,35 @@ private:
     glm::quat roll{ 1.0f, 0.0f, 0.0f, 0.0f };  // how much the ball rolled so far
     float lean = 0.0f, sideLean = 0.0f;
 
-    // collision with the scene models: every model gets a circle on the ground around it,
+    // the bottom part of a model (lowest 15% of its height) = what bb8 can actually bump into
+    // for a tree thats the trunk not the leaves. worked out once per model then remembered
+    static void footprint(const Model* m, glm::vec3& lo, glm::vec3& hi)
+    {
+        static std::map<const Model*, std::pair<glm::vec3, glm::vec3>> saved;
+        auto it = saved.find(m);
+        if (it == saved.end())
+        {
+            float cut = m->boundsMin.y + 0.15f * (m->boundsMax.y - m->boundsMin.y);
+            glm::vec3 a(1e9f), b(-1e9f);
+            for (const Mesh& mesh : m->meshes)
+                for (const Vertex& v : mesh.vertices)
+                    if (v.Position.y <= cut) { a = glm::min(a, v.Position); b = glm::max(b, v.Position); }
+            if (a.x > b.x) { a = m->boundsMin; b = m->boundsMax; }  // nothing down there, use the whole thing
+            it = saved.emplace(m, std::make_pair(a, b)).first;
+        }
+        lo = it->second.first;
+        hi = it->second.second;
+    }
+
+    // collision with the scene models: every model gets a circle on the ground around its bottom part,
     // if bb8 ends up inside one he gets pushed back to its edge (so he slides along it)
     void pushOutOfObjects(const Scene& scene)
     {
         for (const SceneObject& o : scene.objects)
         {
-            // the models box (placeholder box if the model isnt downloaded yet) moved to where it is in the world
-            glm::vec3 lo = o.model->loaded ? o.model->boundsMin : glm::vec3(-0.5f);
-            glm::vec3 hi = o.model->loaded ? o.model->boundsMax : glm::vec3(0.5f);
+            // the models bottom box (placeholder box if the model isnt downloaded yet) moved to where it is in the world
+            glm::vec3 lo(-0.5f), hi(0.5f);
+            if (o.model->loaded) footprint(o.model, lo, hi);
             glm::mat4 m = o.modelMatrix();
             glm::vec3 wmin(1e9f), wmax(-1e9f);
             for (int c = 0; c < 8; c++)  // the 8 corners of the box

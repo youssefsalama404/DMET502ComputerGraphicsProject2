@@ -1,12 +1,50 @@
-// youssef my scenery models (4 per scene, all different from nadas and mariams so no repeats)
+// youssef my scenery models (all different from nadas and mariams)
 // call once after scenes.load() for each scene, same as mariams interactive objects
 #ifndef YOUSSEF_MODELS_H
 #define YOUSSEF_MODELS_H
+
+#include <random>
+#include <string>
+#include <vector>
 
 #include "nada/scene_common.h"
 
 namespace YoussefModels
 {
+    // loads a model file once so lots of copies can share it (way faster than loading it 40 times)
+    inline Model* loadOnce(Scene& s, const std::string& path)
+    {
+        s.models.push_back(std::make_unique<Model>(findModelFile(path)));
+        if (!s.models.back()->loaded) std::cout << "[WARNING] cant find " << path << "\n";
+        return s.models.back().get();
+    }
+
+    // one copy of a shared model, sized so its widest side = size, standing on its own ground (its y = 0)
+    inline SceneObject& addCopy(Scene& s, const std::string& name, Model* m, glm::vec3 pos, float rotY, float size)
+    {
+        s.objects.emplace_back();
+        SceneObject& o = s.objects.back();
+        o.name = name;
+        o.model = m;
+        o.base.position = pos;
+        o.base.rotationDeg = glm::vec3(0.0f, rotY, 0.0f);
+        o.current = o.base;
+
+        if (m->loaded)
+        {
+            glm::vec3 ext = m->boundsMax - m->boundsMin;
+            float k = size / glm::max(ext.x, glm::max(ext.y, ext.z));  // scale so it ends up the size we want
+            glm::vec3 c = 0.5f * (m->boundsMin + m->boundsMax);
+            o.fitMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(k)) * glm::translate(glm::mat4(1.0f), glm::vec3(-c.x, 0.0f, -c.z));  // middle on x z, keep its own ground
+        }
+        else  // model missing = bark box like nadas placeholder
+        {
+            o.usePlaceholder = true;
+            o.fitMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(size)) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.5f, 0.0f));
+        }
+        return o;
+    }
+
     inline void add(Scene& s, int sceneIndex)
     {
         if (sceneIndex == 0)  // scene 1 forest
@@ -19,11 +57,60 @@ namespace YoussefModels
                 o.shininess = 4.0f;  // old wood and straw not shiny
                 o.horror = HorrorInfo{ HorrorMotion::Breathe, 0.6f, 0.04f, 0.7f };  // slowly breathes in horror mode
             }
-            // 2) 3) 4) next models go here
+
+            // 2) 3) 4) trees: a ring of them around the edge so the boundry looks like the forest gets too thick
+            // plus some spread around inside. each file is loaded once and shared by all its copies
+            Model* trees[3] = {
+                loadOnce(s, "models/youssef/trees/pine_tree.glb"),
+                loadOnce(s, "models/youssef/trees/pine_tree (1).glb"),
+                loadOnce(s, "models/youssef/trees/tree_gn.glb"),
+            };
+            float minSize[3] = { 8.0f, 7.0f, 9.0f };   // random size range per tree type (widest side)
+            float maxSize[3] = { 12.0f, 11.0f, 13.0f };
+
+            std::mt19937 rng(502);  // fixed seed = same "random" forest every run (and in the video)
+            auto rnd = [&](float a, float b) { return std::uniform_real_distribution<float>(a, b)(rng); };
+            int count = 0;
+
+            auto plant = [&](glm::vec3 pos) {
+                int type = (int)rnd(0.0f, 2.999f);  // pick one of the 3 trees
+                SceneObject& o = addCopy(s, "tree_" + std::to_string(count++), trees[type], pos, rnd(0.0f, 360.0f), rnd(minSize[type], maxSize[type]));
+                o.shininess = 6.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Sway, rnd(0.5f, 0.9f), rnd(1.5f, 2.5f), rnd(0.0f, 6.28f) };  // sway in horror mode, each a bit different
+            };
+
+            // edge ring: walk around the square just outside where bb8 can go (bounds are -20..20, ground is -22..22)
+            for (float a = -20.0f; a < 20.0f; a += rnd(3.5f, 5.0f))
+            {
+                plant(glm::vec3(a, 0.0f, -21.0f + rnd(-0.6f, 0.6f)));  // back
+                plant(glm::vec3(a + 2.0f, 0.0f, 21.0f + rnd(-0.6f, 0.6f)));  // front
+                plant(glm::vec3(-21.0f + rnd(-0.6f, 0.6f), 0.0f, a + 1.0f));  // left
+                plant(glm::vec3(21.0f + rnd(-0.6f, 0.6f), 0.0f, a + 3.0f));  // right
+            }
+
+            // a few inside, kept away from everything else so nothing overlaps and the paths stay open
+            std::vector<glm::vec3> taken = {
+                { 0, 0, 14 }, { 0, 0, -12 },                                     // bb8 start, hut
+                { -11, 0, -13 }, { 14, 0, -10 }, { 12, 0, 4 }, { -14, 0, 3 },     // nadas models
+                { 3, 0, 6 }, { -5, 0, 0 }, { 6, 0, -4 }, { -8, 0, 8 },            // mariams objects
+                { -3, 0, 10 }, { 8, 0, 0 },                                      // mariams lamps
+            };
+            int inside = 0;
+            for (int tries = 0; tries < 500 && inside < 8; tries++)
+            {
+                glm::vec3 p(rnd(-17.0f, 17.0f), 0.0f, rnd(-17.0f, 17.0f));
+                bool ok = true;
+                for (const glm::vec3& q : taken)
+                    if (glm::length(p - q) < 5.0f) { ok = false; break; }  // at least 5 units from anything
+                if (!ok) continue;
+                plant(p);
+                taken.push_back(p);
+                inside++;
+            }
         }
         else  // scene 2 cabin
         {
-            // 4 models go here
+            // my cabin models go here
         }
     }
 }
