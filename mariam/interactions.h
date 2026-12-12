@@ -518,11 +518,11 @@ namespace Interactive{
             // !!check these positions against youssef's cabin models so nothing overlaps
            SceneObject& bed = addInteractive(s, "bed","models/scene2/interactive/bed", glm::vec3(3.0f, 0.0f, -4.88f), 0.0f, 2.6f, // youssef headboard against the back wall, bigger
              AnimType::ColorChange, 5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 1.0f,   glm::vec3(0.3f, 0.5f, 1.0f) }, 90.0f, 10.0f);
-            SceneObject& rocking = addInteractive(s, "rocking_chair", "models/scene2/interactive/rocking_chair", glm::vec3(-5.2f, 0.0f, -5.2f), 45.0f, 1.1f, // youssef back left corner, turned to face the room
+            SceneObject& rocking = addInteractive(s, "rocking_chair", "models/scene2/interactive/rocking_chair", glm::vec3(-5.0f, 0.0f, -5.0f), 45.0f, 1.6f, // youssef back left corner, turned to face the room
             AnimType::Rotate,5.0f, 3.0f, 40.0f, AnimParams{ glm::vec3(0, 1, 0), 144.0f, glm::vec3(1.0f) },90.0f, 20.0f);
            SceneObject& cabinet = addInteractive(s, "cabinet","models/scene2/interactive/cabinet",glm::vec3(-5.8f, 0.0f, -1.6f), 90.0f, 2.6f, // youssef back against the left wall facing the room, bigger
              AnimType::Translate, 5.0f, 3.5f, 40.0f, AnimParams{ glm::vec3(1, 0, 0), 0.7f,   glm::vec3(1.0f) },90.0f, 10.0f);
-            SceneObject& bull = addInteractive(s, "bullhead","models/scene2/interactive/bullhead", glm::vec3(-1.2f, 2.3f, -5.94f), 0.0f, 0.8f, // youssef hung on the back wall
+            SceneObject& bull = addInteractive(s, "bullhead","models/scene2/interactive/bullhead", glm::vec3(-1.2f, 2.3f, -5.94f), 0.0f, 1.0f, // youssef hung on the back wall
              AnimType::Scale, 5.0f, 4.0f, 50.0f, AnimParams{ glm::vec3(0, 1, 0), 0.8f,   glm::vec3(1.0f) },90.0f, 15.0f);
 
             // horror mode: the cabin furniture moves by itself too
@@ -531,7 +531,7 @@ namespace Interactive{
             bull.horror    = HorrorInfo{ HorrorMotion::Twitch, 0.8f, 10.0f, 0.4f }; // head jerks
             bed.horror     = HorrorInfo{ HorrorMotion::Breathe, 0.7f, 0.03f, 2.0f }; // breathes
 
-            s.lampPositions = { glm::vec3(5.2f, 1.8f, -5.4f), glm::vec3(-2.0f, 0.9f, -2.5f) };  // youssef first lamp next to the bed, second = the fire in the coal pot
+            s.lampPositions = { glm::vec3(4.6f, 1.45f, -5.8f), glm::vec3(-1.06f, 0.55f, 4.95f) };  // youssef first lamp on the bedside table, second = the fire inside the fireplace
         }
     }
 }

@@ -72,11 +72,16 @@ namespace YoussefModels
             auto rnd = [&](float a, float b) { return std::uniform_real_distribution<float>(a, b)(rng); };
             int count = 0;
 
+            const glm::vec3 basePos(14.0f, 0.0f, 15.0f);  // where the star wars base goes (front right corner), trees stay away from it
+
             auto plant = [&](glm::vec3 pos) {
                 int type = (int)rnd(0.0f, 2.999f);  // pick one of the 3 trees
-                SceneObject& o = addCopy(s, "tree_" + std::to_string(count++), trees[type], pos, rnd(0.0f, 360.0f), rnd(minSize[type], maxSize[type]));
+                float rot = rnd(0.0f, 360.0f), size = rnd(minSize[type], maxSize[type]);
+                HorrorInfo h{ HorrorMotion::Sway, rnd(0.5f, 0.9f), rnd(1.5f, 2.5f), rnd(0.0f, 6.28f) };  // sway in horror mode, each a bit different
+                if (glm::length(pos - basePos) < 10.0f) return;  // would grow through the base so skip it (random numbers still used up so the rest of the forest stays the same)
+                SceneObject& o = addCopy(s, "tree_" + std::to_string(count++), trees[type], pos, rot, size);
                 o.shininess = 6.0f;
-                o.horror = HorrorInfo{ HorrorMotion::Sway, rnd(0.5f, 0.9f), rnd(1.5f, 2.5f), rnd(0.0f, 6.28f) };  // sway in horror mode, each a bit different
+                o.horror = h;
             };
 
             // edge ring: walk around the square just outside where bb8 can go (bounds are -20..20, ground is -22..22)
@@ -94,6 +99,7 @@ namespace YoussefModels
                 { -11, 0, -13 }, { 14, 0, -10 }, { 12, 0, 4 }, { -14, 0, 3 },     // nadas models
                 { 3, 0, 6 }, { -5, 0, 0 }, { 3.8f, 0, -8.6f }, { -3.6f, 0, -8.8f },  // mariams objects (chair + chest are by the hut now)
                 { -3, 0, 10 }, { 8, 0, 0 },                                      // mariams lamps
+                { 14, 0, 15 }, { 11, 0, 12 }, { 15, 0, 11 }, { 10, 0, 16 },      // the star wars base, its big so it takes a few spots
             };
             int inside = 0;
             for (int tries = 0; tries < 500 && inside < 8; tries++)
@@ -106,6 +112,35 @@ namespace YoussefModels
                 plant(p);
                 taken.push_back(p);
                 inside++;
+            }
+
+            {   // 5) the millennium falcon flying over the forest, just past the back of the map
+                // far enough back that the top view doesnt see it, high enough to be above the trees
+                // the ship points to its own +z, so: y turns where its heading, z banks it, -x lifts the nose a bit
+                Transform t;
+                t.position = glm::vec3(4.0f, 15.0f, -31.0f);
+                t.rotationDeg = glm::vec3(-6.0f, -70.0f, 25.0f);
+                SceneObject& o = s.addObject("millennium_falcon", "models/youssef/star_wars_-_halcon_milenario.glb", t, 14.0f, false);  // 14 long, false = position is its middle not its bottom
+                o.shininess = 40.0f;  // metal hull
+                o.horror = HorrorInfo{ HorrorMotion::Drift, 0.4f, 1.5f, 0.0f };  // wobbles around in the sky
+            }
+            {   // 6) grogu standing on mariams chair next to the hut (chair is at 3.8, -8.6 turned -25, seat top is ~0.53 up)
+                Transform t;
+                t.position = glm::vec3(3.78f, 0.53f, -8.55f);
+                t.rotationDeg = glm::vec3(0.0f, -25.0f, 0.0f);  // same way the chair faces
+                SceneObject& o = s.addObject("grogu", "models/youssef/star_wars_-_grogu.glb", t, 0.55f);  // 0.55 ear to ear, smaller than bb8
+                o.shininess = 10.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Twitch, 0.9f, 8.0f, 0.3f };  // head jerks around in horror mode
+            }
+            {   // 7) star wars base with the big dish in the front right corner, door facing the middle of the map
+                // i took the square of sand ground out of the file so it doesnt float above the grass
+                // the bottom of the file is foundation that goes underground so its pushed down a bit
+                Transform t;
+                t.position = basePos + glm::vec3(0.0f, -0.56f, 0.0f);
+                t.rotationDeg = glm::vec3(0.0f, -137.0f, 0.0f);
+                SceneObject& o = s.addObject("star_wars_base", "models/youssef/star_wars_stuff.glb", t, 9.0f);  // 9 wide with the dish
+                o.shininess = 12.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Twitch, 0.3f, 1.5f, 2.7f };  // the whole building shudders now and then
             }
         }
         else  // scene 2 cabin
@@ -126,35 +161,66 @@ namespace YoussefModels
             for (SceneObject& o : s.objects)
                 if (o.name.rfind("wall_", 0) == 0) o.shininess = 8.0f;  // paper isnt shiny
 
-            // my other cabin models (Khronos glTF sample models, licences next to them in models/youssef/cabin)
-            {   // 2) old leather sofa against the right wall, facing into the room
+            // my other cabin models (Khronos glTF samples in models/youssef/cabin + 3 from sketchfab: fireplace, bedside table, bookshelf, those are CC-BY so credit them in the video)
+            {   // 2) old leather sofa with its back against the right wall, facing the fireplace across the room
                 Transform t;
-                t.position = glm::vec3(5.0f, 0.0f, 1.0f);
+                t.position = glm::vec3(5.65f, 0.0f, 1.0f);
                 t.rotationDeg = glm::vec3(0.0f, -90.0f, 0.0f);
-                SceneObject& o = s.addObject("sofa", "models/youssef/cabin/SheenWoodLeatherSofa.glb", t, 2.4f);
+                SceneObject& o = s.addObject("sofa", "models/youssef/cabin/SheenWoodLeatherSofa.glb", t, 3.0f);  // 3 long = real 3 seater next to bb8
                 o.shininess = 16.0f;
                 o.horror = HorrorInfo{ HorrorMotion::Breathe, 0.8f, 0.04f, 0.5f };  // swells like something is under it
             }
-            {   // 3) pot of glowing coals in the middle of the room = the fire (point light sits on it, see interactions.h)
+            {   // 3) fish trophy hung flat on the right wall above the sofa
+                // the fish is long along its own z so rotation 0 keeps it along the wall (90 made it swim into the wall)
                 Transform t;
-                t.position = glm::vec3(-2.0f, 0.0f, -2.5f);
-                SceneObject& o = s.addObject("coal_pot", "models/youssef/cabin/PotOfCoals.glb", t, 0.8f);
-                o.shininess = 48.0f;  // copper
-                o.horror = HorrorInfo{ HorrorMotion::Drift, 0.6f, 0.15f, 1.0f };  // slides around on its own
-            }
-            {   // 4) fish trophy hung on the right wall above the sofa
-                Transform t;
-                t.position = glm::vec3(5.95f, 2.3f, 1.0f);
-                t.rotationDeg = glm::vec3(0.0f, 90.0f, 0.0f);
-                SceneObject& o = s.addObject("fish_trophy", "models/youssef/cabin/BarramundiFish.glb", t, 1.2f, false);
+                t.position = glm::vec3(6.05f, 2.3f, 1.0f);
+                SceneObject& o = s.addObject("fish_trophy", "models/youssef/cabin/BarramundiFish.glb", t, 1.4f, false);
                 o.shininess = 32.0f;
                 o.horror = HorrorInfo{ HorrorMotion::Twitch, 0.7f, 12.0f, 2.0f };  // flaps like its still alive
             }
-            {   // 5) antique camera on its tripod in the front left corner, pointing at the room
+            {   // 4) fireplace on the front wall next to the door (1.2 gap between them), its front (model +z) turned to face into the room
                 Transform t;
-                t.position = glm::vec3(-4.8f, 0.0f, 4.6f);
-                t.rotationDeg = glm::vec3(0.0f, 135.0f, 0.0f);
-                SceneObject& o = s.addObject("antique_camera", "models/youssef/cabin/AntiqueCamera.glb", t, 1.7f);
+                t.position = glm::vec3(-1.06f, 0.0f, 5.43f);
+                t.rotationDeg = glm::vec3(0.0f, 180.0f, 0.0f);
+                SceneObject& o = s.addObject("fireplace", "models/youssef/victorian_fire_place_free.glb", t, 2.8f);  // 2.8 wide
+                o.shininess = 24.0f;  // painted stone a bit shiny
+                o.horror = HorrorInfo{ HorrorMotion::Breathe, 0.5f, 0.02f, 1.3f };  // the whole thing slowly breathes
+            }
+            {   // 5) pot of coals on the floor right next to the fireplace like a coal bucket
+                Transform t;
+                t.position = glm::vec3(1.0f, 0.0f, 5.5f);
+                SceneObject& o = s.addObject("coal_pot", "models/youssef/cabin/PotOfCoals.glb", t, 0.9f);
+                o.shininess = 48.0f;  // copper
+                o.horror = HorrorInfo{ HorrorMotion::Drift, 0.6f, 0.15f, 1.0f };  // slides around on its own
+            }
+            {   // 6) bedside table in the gap between the bed and the right wall, back on the back wall (the bed lamp light sits on it)
+                Transform t;
+                t.position = glm::vec3(4.6f, 0.0f, -5.87f);
+                SceneObject& o = s.addObject("bedside_table", "models/youssef/bedside_table_2.glb", t, 1.05f);  // 1.05 tall, about as high as the mattress
+                o.shininess = 20.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Twitch, 0.6f, 4.0f, 0.8f };  // drawer rattles
+            }
+            {   // 7) bookshelf on the right wall between the bed and the sofa, the books (model -x side) face the room
+                Transform t;
+                t.position = glm::vec3(5.73f, 0.0f, -2.0f);
+                SceneObject& o = s.addObject("bookshelf", "models/youssef/bookshelf.glb", t, 2.9f);  // 2.9 tall, almost 3 bb8s
+                o.shininess = 12.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Sway, 0.4f, 1.5f, 2.2f };  // leans like its about to fall
+            }
+            {   // 9) front door on the left side of the front wall (the one behind bb8 when he starts), handle side facing into the room
+                // the door model faces its own +z so 180 turns it to face -z = into the room
+                Transform t;
+                t.position = glm::vec3(-4.3f, 0.0f, 6.08f);
+                t.rotationDeg = glm::vec3(0.0f, 180.0f, 0.0f);
+                SceneObject& o = s.addObject("door", "models/youssef/door.glb", t, 3.0f);  // 3 tall, 3 bb8s
+                o.shininess = 16.0f;
+                o.horror = HorrorInfo{ HorrorMotion::Twitch, 0.8f, 2.0f, 1.9f };  // rattles like someone is knocking
+            }
+            {   // 8) antique camera on its tripod in the front right corner, pointing at the room
+                Transform t;
+                t.position = glm::vec3(4.9f, 0.0f, 4.9f);
+                t.rotationDeg = glm::vec3(0.0f, -135.0f, 0.0f);
+                SceneObject& o = s.addObject("antique_camera", "models/youssef/cabin/AntiqueCamera.glb", t, 2.1f);
                 o.shininess = 32.0f;
                 o.horror = HorrorInfo{ HorrorMotion::Sway, 0.5f, 4.0f, 3.0f };  // slowly turns and creaks
             }
