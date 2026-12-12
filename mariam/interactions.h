@@ -501,9 +501,9 @@ namespace Interactive{
         {
             // scene 1: forest (bounds -20..20, player starts at z = 14) 
             // AnimParams = {axis, amount, colour}
-            addInteractive(s, "lantern","models/scene1/interactive/lantern",glm::vec3( 3.0f, 0.0f,  6.0f), 0.0f, 1.2f,
+            addInteractive(s, "lantern","models/scene1/interactive/lantern",glm::vec3( 5.3f, 0.0f, -9.8f), 0.0f, 1.2f, // youssef on the ground next to grogus chair
              AnimType::ColorChange, 5.0f, 4.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 1.0f,  glm::vec3(0.2f, 1.0f, 0.3f)}, 90.0f, 15.0f);
-            addInteractive(s, "stool", "models/scene1/interactive/stool", glm::vec3(-5.0f, 0.0f,0.0f), 0.0f, 0.8f,
+            addInteractive(s, "stool", "models/scene1/interactive/stool", glm::vec3( 2.2f, 0.0f, -7.4f), 0.0f, 0.8f, // youssef in front of the hut next to the chair
              AnimType::Rotate,5.0f, 5.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 72.0f, glm::vec3(1.0f)},90.0f, 10.0f);
            addInteractive(s, "chair","models/scene1/interactive/chair",glm::vec3( 3.8f, 0.0f, -8.6f), -25.0f, 1.2f, // youssef moved next to the hut, facing the clearing
              AnimType::Scale,5.0f, 5.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 0.35f, glm::vec3(1.0f) }, 90.0f, 10.0f);
@@ -511,7 +511,7 @@ namespace Interactive{
              AnimType::Translate,   5.0f, 4.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 0.8f,  glm::vec3(1.0f)},90.0f, 15.0f);
 
             // lamp positions for the point lights 
-            s.lampPositions={glm::vec3(3.0f, 1.2f, 6.0f), glm::vec3(-3.0f, 1.5f, 10.0f), glm::vec3(8.0f, 1.5f, 0.0f)};
+            s.lampPositions={glm::vec3(5.3f, 0.7f, -9.8f), /* youssef moved with the lantern */ glm::vec3(-3.0f, 1.5f, 10.0f), glm::vec3(8.0f, 1.5f, 0.0f)};
         }
         else{
             //scene 2: cabin (bounds -6..6, player starts at z = 4.5) -----
