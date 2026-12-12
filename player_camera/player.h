@@ -184,6 +184,8 @@ private:
     {
         for (const SceneObject& o : scene.objects)
         {
+            if (o.name.rfind("wall_", 0) == 0) continue;  // walls are flat, the scene boundry already stops him there
+
             // the models bottom box (placeholder box if the model isnt downloaded yet) moved to where it is in the world
             glm::vec3 lo(-0.5f), hi(0.5f);
             if (o.model->loaded) footprint(o.model, lo, hi);

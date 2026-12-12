@@ -110,7 +110,23 @@ namespace YoussefModels
         }
         else  // scene 2 cabin
         {
-            // my cabin models go here
+            // walls: 3 wallpaper panels on each side so the room is closed and the wallpaper isnt stretched
+            // they sit just outside the rooms boundry (-6..6) so bb8 stops right before them
+            Model* wall = loadOnce(s, "models/youssef/wallpaper.glb");
+            const float edge = 6.2f;               // how far the walls are from the middle
+            const float panel = 2.0f * edge / 3.0f;  // 3 panels fill one side exactly
+            for (int i = 0; i < 3; i++)
+            {
+                float along = -edge + panel * (i + 0.5f);  // middle of this panel along the side
+                addCopy(s, "wall_back_" + std::to_string(i), wall, glm::vec3(along, 0.0f, -edge), 90.0f, panel);
+                addCopy(s, "wall_front_" + std::to_string(i), wall, glm::vec3(along, 0.0f, edge), 90.0f, panel);
+                addCopy(s, "wall_left_" + std::to_string(i), wall, glm::vec3(-edge, 0.0f, along), 0.0f, panel);
+                addCopy(s, "wall_right_" + std::to_string(i), wall, glm::vec3(edge, 0.0f, along), 0.0f, panel);
+            }
+            for (SceneObject& o : s.objects)
+                if (o.name.rfind("wall_", 0) == 0) o.shininess = 8.0f;  // paper isnt shiny
+
+            // my other cabin models go here
         }
     }
 }
