@@ -13,10 +13,10 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "scene_common.h"// Scene, SceneObject, InteractionInfo, AnimType, KeyLatch, game, Keys, findAsset
-#include "shader.h" // shader (to upload the lamps)
-#include "camera.h" // camera (the interaction moves it)
-#include "audio.h"
+#include "nada/scene_common.h"// Scene, SceneObject, InteractionInfo, AnimType, KeyLatch, game, Keys, findAsset
+#include "Lab 4 code/shader.h" // shader (to upload the lamps)
+#include "Lab 4 code/camera.h" // camera (the interaction moves it)
+#include "nada/audio.h"
 
 
 
@@ -492,11 +492,11 @@ namespace Interactive{
             // AnimParams = {axis, amount, colour}
             addInteractive(s, "lantern","models/scene1/interactive/lantern",glm::vec3( 3.0f, 0.0f,  6.0f), 0.0f, 1.2f,
              AnimType::ColorChange, 5.0f, 4.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 1.0f,  glm::vec3(0.2f, 1.0f, 0.3f)}, 90.0f, 15.0f);
-            addInteractive(s, "weathervane", "models/scene1/interactive/weathervane", glm::vec3(-5.0f, 0.0f,0.0f), 0.0f, 3.0f,
+            addInteractive(s, "stool", "models/scene1/interactive/stool", glm::vec3(-5.0f, 0.0f,0.0f), 0.0f, 0.8f,
              AnimType::Rotate,5.0f, 5.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 72.0f, glm::vec3(1.0f)},90.0f, 10.0f);
-            addInteractive(s, "scarecrow","models/scene1/interactive/scarecrow",glm::vec3( 6.0f, 0.0f, -4.0f), 0.0f, 2.2f,
+           addInteractive(s, "chair","models/scene1/interactive/chair",glm::vec3( 6.0f, 0.0f, -4.0f), 0.0f, 1.2f,
              AnimType::Scale,5.0f, 5.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 0.35f, glm::vec3(1.0f) }, 90.0f, 10.0f);
-            addInteractive(s, "tombstone","models/scene1/interactive/tombstone",   glm::vec3(-8.0f, 0.0f,  8.0f), 0.0f, 1.4f,
+            addInteractive(s, "treasure_chest","models/scene1/interactive/treasure_chest", glm::vec3(-8.0f, 0.0f, 8.0f), 0.0f, 1.0f,
              AnimType::Translate,   5.0f, 4.0f, 35.0f, AnimParams{glm::vec3(0, 1, 0), 0.8f,  glm::vec3(1.0f)},90.0f, 15.0f);
 
             // lamp positions for the point lights 

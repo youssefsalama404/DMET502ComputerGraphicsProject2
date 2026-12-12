@@ -24,6 +24,7 @@
 #include "player_camera/camera_rig.h"
 #include "player_camera/view_buttons.h"
 #include "player_camera/player_sounds.h"
+#include "mariam/interactions.h"
 
 #include "Lab 4 code/model.h"
 
@@ -63,15 +64,23 @@ int main()
     Shader worldShader(WORLD_VERTEX_SHADER, fragmentSource.c_str());
 
     SceneManager scenes;
-    scenes.load();       
+    scenes.load();  
+    Interactive::addInteractiveObjects(scenes.scenes[0], 0);
+    Interactive::addInteractiveObjects(scenes.scenes[1], 1);     
 
     SunLight sun;
     sun.applyScene(scenes.active());
 
     KeyLatch keys;
+    InteractionSystem interactions;
+    PointLights lamps;
+    lamps.applyScene(scenes.active());
 
     Audio::init();
     Audio::loadSfx("scene_switch", findAsset("sounds/scene_switch.wav"));
+    Sfx::load("interact", "sounds/interact.wav");
+    Sfx::load("horror",   "sounds/horror.wav");
+    Sfx::load("lamp",     "sounds/lamp.wav");
     Audio::playMusic(findAsset("sounds/forest_ambience.wav"), 100);   // volume 0 to 1000, i (youssef lol) lowered it from 450 so bb8 can be heard
     
 
@@ -86,6 +95,8 @@ int main()
     buttons.init();
 
     scenes.onSceneChanged.push_back([&](Scene& s) {
+        interactions.cancel();
+        lamps.applyScene(s);
         sun.applyScene(s);                                           
         player.reset(s);                  // youssef bb8 goes to the start of the new scene
     });
@@ -117,6 +128,7 @@ int main()
         {
             game.horrorOn = !game.horrorOn;
             std::cout << "[Horror] " << (game.horrorOn ? "ON" : "OFF") << "\n";
+            if (game.horrorOn) Sfx::play("horror");
             
         }
 
@@ -130,8 +142,9 @@ int main()
         player.update(window, scene, game.dt, true);             // youssef wasd arrows + boundries (true = he can move)
         bb8Sounds.update(player.moving, game.dt);                // youssef bb8 sounds when he starts stops rolls
         rig.apply(camera, player, scene, aspect, game.time, game.horrorBlend);   // youssef put the camera where the view wants + horror shake
-        // Mariam interactions update here (E key, animations, camera move/reset)
-        // mariam horror light flicker while game.horrorBlend > 0
+        interactions.update(window, keys, scene, camera, game.dt); //mariam handle E key + animate the object + move the camera
+        lamps.handleInput(window, keys);//mariam L key
+        lamps.update(game.time, game.horrorBlend);//mariam flicker the lamps + horror effect
         scenes.update(game.dt);              // Nada horror object motion
         sun.update(game.time);          // nada automatic sun colour
         Audio::update(game.dt);               // Nada loop the music
@@ -149,7 +162,7 @@ int main()
         worldShader.setFloat("fogDensity", scene.fogDensity * rig.fogScale());
 
         sun.upload(worldShader);              // nada directional light uniforms
-        // Mariam upload the point lights here
+        lamps.upload(worldShader);// mariam point light uniforms
         // Youssef upload the flashlight here
 
         scenes.draw(worldShader);       // Nada ground + all objects
