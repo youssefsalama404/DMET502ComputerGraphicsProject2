@@ -91,6 +91,7 @@ int main()
     Player player;
     player.load("models/player/bb-8_droid_star_wars_the_force_awakens.glb");
     player.reset(scenes.active());  // put him at the start of the first scene
+    Flashlight flashlight;          // spot light from his eye, K on off
     PlayerSounds bb8Sounds;
     bb8Sounds.load();               // turn on / roll / turn off sounds
     CameraRig rig;
@@ -110,6 +111,7 @@ int main()
               << "  [ / ]        sun darker / brighter      M   music on/off\n"
               << "  W A S D      move BB-8                  arrows  turn / look up-down\n"
               << "  T F G        top / front / side view    V   1st <-> 3rd person\n"
+              << "  K            bb8 flashlight on/off\n"
               << "  Esc          quit\n\n";
 
     
@@ -142,6 +144,7 @@ int main()
         float aspect = (fbh > 0) ? (float)fbw / (float)fbh : 1.0f;
 
         rig.handleInput(window, keys);                           // youssef T F G V view keys
+        flashlight.handleInput(window, keys);                    // youssef K flashlight on off
         player.update(window, scene, game.dt, !interactions.busy());             // youssef wasd arrows + boundries (true = he can move)
         bb8Sounds.update(player.moving, game.dt);                // youssef bb8 sounds when he starts stops rolls
         rig.apply(camera, player, scene, aspect, game.time, game.horrorBlend);   // youssef put the camera where the view wants + horror shake
@@ -166,7 +169,7 @@ int main()
 
         sun.upload(worldShader);              // nada directional light uniforms
         lamps.upload(worldShader);// mariam point light uniforms
-        // Youssef upload the flashlight here
+        flashlight.upload(worldShader, player.eyePosition(), player.yaw, player.pitch, game.time, game.horrorBlend);  // youssef spot light from bb8s eye
 
         scenes.draw(worldShader);       // Nada ground + all objects
 

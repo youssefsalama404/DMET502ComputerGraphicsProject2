@@ -6,6 +6,7 @@
 
 #include "sun_light.h"
 #include "mariam/interactions.h"
+#include "player_camera/flashlight.h"
 
 inline const char* WORLD_VERTEX_SHADER = R"(
 #version 330 core
@@ -89,6 +90,8 @@ inline std::string buildWorldFragmentShader()
     std::string calls = "    result += CalcDirLight(dirLight, norm, viewDir);\n";
     functions += POINT_GLSL;
     calls += POINT_CALL_GLSL;
+    functions += SPOT_GLSL;          // youssef flashlight (spot light)
+    calls += SPOT_CALL_GLSL;
 
 
     return std::string(WORLD_FRAGMENT_HEADER) + functions + WORLD_FRAGMENT_MAIN_BEGIN + calls + WORLD_FRAGMENT_MAIN_END;
